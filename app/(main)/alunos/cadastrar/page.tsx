@@ -1,6 +1,6 @@
 'use client'
 import { alunoService } from '@/services/aluno-service'
-import { GenericHTMLFormElement } from 'axios'
+import { useRouter } from 'next/navigation'
 import { Button } from 'primereact/button'
 import { Calendar } from 'primereact/calendar'
 import { InputText } from 'primereact/inputtext'
@@ -13,32 +13,51 @@ export default function CadastrarAluno() {
     const [nome, setNome] = useState('')
     const [nascimento, setNascimento] = useState<Nullable<Date>>(null)
     const [email, setEmail] = useState('')
-    const [carregando,setCarregando] =useState(false)
+    const [carregando, setCarregando] = useState(false)
     const notificacao = useRef<Toast>(null)
+    const router = useRouter()
 
+    async function salvarAluno(evento: FormEvent<HTMLFormElement>) {
+        evento.preventDefault()
 
-async function salvarAluno(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault()
-    setCarregando(true)
-    try {
+        if (!nascimento) {
+            notificacao.current?.show({
+                summary: 'Data de nascimento obrigatória.',
+                severity: 'warn',
+                detail: 'Informe a data de nascimento do aluno.'
+            })
+            return
+        }
 
-        const resposta = alunoService.criar({
-            matricula,nome , nascimento , email
-        })
-    }  catch (erro) {
-        notificacao.current?.show({
-            summary:'Erro ao cadrastrar p aluno.',
-            severity: 'error',
-            detail :erro as string
+        setCarregando(true)
+        try {
+            await alunoService.criar({
+                matricula,
+                nome,
+                nascimento,
+                email
+            })
+            notificacao.current?.show({
+                summary: 'Aluno cadastrado com sucesso!',
+                severity: 'success',
+                detail: 'O aluno foi salvo na base de dados.'
+            })
+            setMatricula('')
+            setNome('')
+            setNascimento(null)
+            setEmail('')
 
-        })
-
-    } finally {
-        setCarregando(false)
-
+            router.push('/alunos')
+        } catch (erro) {
+            notificacao.current?.show({
+                summary: 'Erro ao cadastrar o aluno.',
+                severity: 'error',
+                detail: String(erro)
+            })
+        } finally {
+            setCarregando(false)
+        }
     }
-    
-}
 
     return (
         <div>
@@ -95,9 +114,9 @@ async function salvarAluno(evento: FormEvent<HTMLFormElement>) {
                         type="email"
                     />
                 </div>
-                <div className='flex justify-content-end my-2 gap-2'>
-                    <Button disabled={carregando} label='Limpar' type='reset' severity='warning' icon='pi pi-eraser'/>
-                    <Button loading={carregando} label='Cadastrar' type='submit' severity='success' icon='pi pi-circle'/>
+                <div className="flex justify-content-end my-2 gap-2">
+                    <Button disabled={carregando} label="Limpar" type="reset" severity="warning" icon="pi pi-eraser" />
+                    <Button loading={carregando} label="Cadastrar" type="submit" severity="success" icon="pi pi-check-circle" />
                 </div>
             </form>
         </div>
