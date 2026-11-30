@@ -86,7 +86,15 @@ export default function Professores() {
                     onClick={() => router.push('/professores/cadastrar')}
                 ></Button>
             </section>
-            <DataTable emptyMessage="Nenhum professor encontrado" value={professores} loading={carregando} size="small">
+            <DataTable
+                emptyMessage="Nenhum professor encontrado"
+                value={professores}
+                loading={carregando}
+                size="small"
+                rowHover
+                rowClassName={() => 'cursor-pointer'}
+                onRowClick={(evento) => router.push(`/professores/${evento.data.id}`)}
+            >
                 <Column header="Matricula" field="matricula"></Column>
                 <Column header="Nome" field="nome"></Column>
                 <Column
@@ -109,7 +117,11 @@ export default function Professores() {
                                     text
                                     severity="info"
                                     title="Editar professor"
-                                    onClick={() => router.push(`/professores/${professor.id}/editar`)}
+                                    onClick={(evento) => {
+                                        // Impede que o clique no botão também abra os detalhes
+                                        evento.stopPropagation()
+                                        router.push(`/professores/${professor.id}/editar`)
+                                    }}
                                 />
                                 <Button
                                     icon="pi pi-trash"
@@ -119,7 +131,10 @@ export default function Professores() {
                                     text
                                     severity="danger"
                                     title="Deletar professor"
-                                    onClick={() => deletarProfessor(professor)}
+                                    onClick={(evento) => {
+                                        evento.stopPropagation()
+                                        deletarProfessor(professor)
+                                    }}
                                 />
                             </div>
                         )

@@ -81,7 +81,15 @@ export default function Alunos() {
             <section className="flex justify-content-end">
                 <Button icon="pi pi-plus" outlined label="Cadastrar aluno" onClick={() => router.push('/alunos/cadastrar')}></Button>
             </section>
-            <DataTable emptyMessage="Nenhum aluno encontrado" value={alunos} loading={carregando} size="small">
+            <DataTable
+                emptyMessage="Nenhum aluno encontrado"
+                value={alunos}
+                loading={carregando}
+                size="small"
+                rowHover
+                rowClassName={() => 'cursor-pointer'}
+                onRowClick={(evento) => router.push(`/alunos/${evento.data.id}`)}
+            >
                 <Column header="Matricula" field="matricula"></Column>
                 <Column header="Nome" field="nome"></Column>
                 <Column
@@ -104,7 +112,11 @@ export default function Alunos() {
                                     text
                                     severity="info"
                                     title="Editar aluno"
-                                    onClick={() => router.push(`/alunos/${aluno.id}/editar`)}
+                                    onClick={(evento) => {
+                                        // Impede que o clique no botão também abra os detalhes
+                                        evento.stopPropagation()
+                                        router.push(`/alunos/${aluno.id}/editar`)
+                                    }}
                                 />
                                 <Button
                                     icon="pi pi-trash"
@@ -114,7 +126,10 @@ export default function Alunos() {
                                     text
                                     severity="danger"
                                     title="Deletar aluno"
-                                    onClick={() => deletarAluno(aluno)}
+                                    onClick={(evento) => {
+                                        evento.stopPropagation()
+                                        deletarAluno(aluno)
+                                    }}
                                 />
                             </div>
                         )
