@@ -76,7 +76,15 @@ export default function Cursos() {
             <section className="flex justify-content-end">
                 <Button icon="pi pi-plus" outlined label="Cadastrar curso" onClick={() => router.push('/cursos/cadastrar')}></Button>
             </section>
-            <DataTable emptyMessage="Nenhum curso encontrado" value={cursos} loading={carregando} size="small">
+            <DataTable
+                emptyMessage="Nenhum curso encontrado"
+                value={cursos}
+                loading={carregando}
+                size="small"
+                rowHover
+                rowClassName={() => 'cursor-pointer'}
+                onRowClick={(evento) => router.push(`/cursos/${evento.data.id}`)}
+            >
                 <Column header="Código" field="codigo"></Column>
                 <Column header="Nome" field="nome"></Column>
                 <Column
@@ -97,7 +105,11 @@ export default function Cursos() {
                                     text
                                     severity="info"
                                     title="Editar curso"
-                                    onClick={() => router.push(`/cursos/${curso.id}/editar`)}
+                                    onClick={(evento) => {
+                                        // Impede que o clique no botão também abra os detalhes
+                                        evento.stopPropagation()
+                                        router.push(`/cursos/${curso.id}/editar`)
+                                    }}
                                 />
                                 <Button
                                     icon="pi pi-trash"
@@ -107,7 +119,10 @@ export default function Cursos() {
                                     text
                                     severity="danger"
                                     title="Deletar curso"
-                                    onClick={() => deletarCurso(curso)}
+                                    onClick={(evento) => {
+                                        evento.stopPropagation()
+                                        deletarCurso(curso)
+                                    }}
                                 />
                             </div>
                         )

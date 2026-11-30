@@ -47,6 +47,11 @@ export interface Matricula {
     aluno_id: number
 }
 
+export interface AlunoCurso {
+    aluno_id: number
+    curso_id: number
+}
+
 export interface CursoDisciplina {
     curso_id: number
     disciplina_id: number
@@ -56,6 +61,7 @@ export interface CursoDisciplina {
 
 export interface CursoComDisciplinas extends Curso {
     disciplinas: Disciplina[]
+    alunos: Aluno[]
 }
 
 export interface DisciplinaComCursos extends Disciplina {
@@ -68,7 +74,6 @@ export interface TurmaDoAluno extends Turma {
 }
 
 export interface AlunoComRelacoes extends Aluno {
-    curso: Curso
     turmas: TurmaDoAluno[]
 }
 
