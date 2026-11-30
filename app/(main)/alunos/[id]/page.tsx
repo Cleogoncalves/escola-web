@@ -1,7 +1,9 @@
 'use client'
 import { alunoService } from '@/services/aluno-service'
 import { cursoService } from '@/services/curso-service'
-import { AlunoComRelacoes, CursoComDisciplinas } from '@/types/escola'
+import { matriculaService } from '@/services/matricula-service'
+import { turmaService } from '@/services/turma-service'
+import { AlunoComRelacoes, CursoComDisciplinas, TurmaComRelacoes } from '@/types/escola'
 import { useRouter } from 'next/navigation'
 import { Button } from 'primereact/button'
 import { Card } from 'primereact/card'
@@ -19,6 +21,9 @@ export default function DetalhesAluno({ params }: { params: { id: string } }) {
     const [cursoSelecionado, setCursoSelecionado] = useState<number | null>(null)
     const [carregando, setCarregando] = useState(false)
     const [matriculando, setMatriculando] = useState(false)
+    const [todasTurmas, setTodasTurmas] = useState<TurmaComRelacoes[]>([])
+    const [turmaSelecionada, setTurmaSelecionada] = useState<number | null>(null)
+    const [matriculandoNaTurma, setMatriculandoNaTurma] = useState(false)
     const notificacao = useRef<Toast>(null)
     const router = useRouter()
 
@@ -31,6 +36,10 @@ export default function DetalhesAluno({ params }: { params: { id: string } }) {
             // O aluno não traz os cursos dele, então buscamos todos os cursos (cada curso traz a lista de alunos)
             const cursosApi = await cursoService.listar()
             setTodosCursos(cursosApi)
+
+            // Busca todas as turmas para mostrar as opções de matrícula
+            const turmasApi = await turmaService.listar()
+            setTodasTurmas(turmasApi)
         } catch {
             notificacao.current?.show({
                 summary: 'Erro ao carregar os dados!',
@@ -56,6 +65,84 @@ export default function DetalhesAluno({ params }: { params: { id: string } }) {
         const jaMatriculado = curso.alunos.some((alunoDoCurso) => alunoDoCurso.id === id)
         return !jaMatriculado
     })
+
+    // Só mostra no campo de seleção as turmas em que o aluno ainda não está matriculado
+    const turmasDisponiveis = todasTurmas.filter((turma) => {
+        const jaMatriculado = aluno?.turmas.some((turmaDoAluno) => turmaDoAluno.id === turma.id)
+        return !jaMatriculado
+    })
+
+    async function matricularNaTurma() {
+        if (!turmaSelecionada) {
+            notificacao.current?.show({
+                summary: 'Selecione uma turma.',
+                severity: 'warn',
+                detail: 'Escolha a turma em que o aluno será matriculado.'
+            })
+            return
+        }
+
+        setMatriculandoNaTurma(true)
+        try {
+            await matriculaService.criar({
+                turma_id: turmaSelecionada,
+                aluno_id: id
+            })
+            notificacao.current?.show({
+                summary: 'Aluno matriculado com sucesso!',
+                severity: 'success',
+                detail: 'O aluno foi adicionado à turma.'
+            })
+            setTurmaSelecionada(null)
+
+            // Busca os dados de novo para atualizar a lista de turmas
+            await buscarAluno()
+        } catch (erro) {
+            notificacao.current?.show({
+                summary: 'Erro ao matricular o aluno.',
+                severity: 'error',
+                detail: String(erro)
+            })
+        } finally {
+            setMatriculandoNaTurma(false)
+        }
+    }
+
+    const confirmarRemocaoDaTurma = async (turmaId: number) => {
+        try {
+            await matriculaService.deletar({
+                turma_id: turmaId,
+                aluno_id: id
+            })
+            notificacao.current?.show({
+                summary: 'Matrícula removida com sucesso!',
+                severity: 'success',
+                detail: 'O aluno foi retirado da turma.'
+            })
+
+            await buscarAluno()
+        } catch (erro) {
+            notificacao.current?.show({
+                summary: 'Erro ao remover a matrícula.',
+                severity: 'error',
+                detail: String(erro)
+            })
+        }
+    }
+
+    function removerDaTurma(turma: any) {
+        confirmDialog({
+            header: 'Tem certeza que deseja remover o aluno dessa turma?',
+            message: `O aluno ${aluno?.nome} deixará de fazer parte da turma ${turma.nome}.`,
+            icon: 'pi pi-exclamation-triangle',
+            rejectLabel: 'Cancelar',
+            acceptLabel: 'Remover',
+            rejectIcon: 'pi pi-times',
+            acceptIcon: 'pi pi-check-circle',
+            rejectClassName: 'p-button-danger p-button-text',
+            accept: () => confirmarRemocaoDaTurma(turma.id)
+        })
+    }
 
     async function matricularNoCurso() {
         if (!cursoSelecionado) {
@@ -210,6 +297,28 @@ export default function DetalhesAluno({ params }: { params: { id: string } }) {
             </DataTable>
 
             <h4>Turmas do aluno</h4>
+            <div className="flex gap-2 mb-3">
+                <Dropdown
+                    value={turmaSelecionada}
+                    onChange={(evento) => setTurmaSelecionada(evento.value)}
+                    options={turmasDisponiveis}
+                    optionLabel="nome"
+                    optionValue="id"
+                    // Mostra o professor junto com o nome da turma para facilitar a escolha
+                    itemTemplate={(turma) => `${turma.nome} - ${turma.professor.nome}`}
+                    placeholder="Selecione uma turma para matricular"
+                    emptyMessage="O aluno já está em todas as turmas"
+                    filter
+                    className="flex-1"
+                />
+                <Button
+                    icon="pi pi-user-plus"
+                    label="Matricular"
+                    severity="success"
+                    loading={matriculandoNaTurma}
+                    onClick={matricularNaTurma}
+                />
+            </div>
             <DataTable
                 emptyMessage="O aluno não está matriculado em nenhuma turma"
                 value={aluno?.turmas}
@@ -223,6 +332,28 @@ export default function DetalhesAluno({ params }: { params: { id: string } }) {
                 <Column header="Disciplina" body={(turma) => turma.disciplina.nome}></Column>
                 <Column header="Professor" body={(turma) => turma.professor.nome}></Column>
                 <Column header="E-mail do professor" body={(turma) => turma.professor.email}></Column>
+                <Column
+                    header="Opções"
+                    className="max-w-10rem"
+                    body={(turma) => {
+                        return (
+                            <Button
+                                icon="pi pi-user-minus"
+                                rounded
+                                label="Remover"
+                                size="small"
+                                text
+                                severity="danger"
+                                title="Remover aluno da turma"
+                                onClick={(evento) => {
+                                    // Impede que o clique no botão também abra os detalhes da turma
+                                    evento.stopPropagation()
+                                    removerDaTurma(turma)
+                                }}
+                            />
+                        )
+                    }}
+                ></Column>
             </DataTable>
         </div>
     )
